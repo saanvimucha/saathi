@@ -1,0 +1,8 @@
+{
+  "name": "saathi",
+  "version": "1.0.0",
+  "description": "Saathi: scan documents and talk in your language",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

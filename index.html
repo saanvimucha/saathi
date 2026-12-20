@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Saathi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#fbf6ee;--card:#fff;--ink:#2a2420;--mute:#74685c;--brand:#d9622b;--brand2:#fbe3d4;--ok:#2f7d5b;--line:#eadfce}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1814;--card:#27211c;--ink:#f3ebe1;--mute:#b0a393;--brand:#f08a55;--brand2:#3c2a1f;--ok:#6fd0a3;--line:#3a322a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px 16px 100px}h1{font-size:26px;margin:6px 0 2px}h2{font-size:19px;margin:0 0 8px}
+.sub,.note{color:var(--mute)}.note{font-size:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:12px 0}
+.langs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}
+.chip{flex:none;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:10px 16px;border-radius:999px;font:inherit;font-weight:600;cursor:pointer;min-height:48px}
+.chip[aria-pressed=true]{border-color:var(--brand);background:var(--brand2)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.tab{padding:14px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;min-height:56px}
+.tab[aria-selected=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--brand);color:#fff;border:0;border-radius:16px;padding:14px 20px;font:inherit;font-weight:700;cursor:pointer;min-height:52px}
+.btn.alt{background:var(--brand2);color:var(--ink)}.btn:disabled{opacity:.5}.row{display:flex;gap:10px;flex-wrap:wrap}
+.drop{border:2px dashed var(--brand);border-radius:20px;padding:24px 14px;text-align:center;background:var(--brand2)}.drop p{margin:6px 0 14px;color:var(--mute)}
+img.prev{max-width:100%;max-height:260px;border-radius:14px;display:block;margin:0 auto 12px}
+.sec h3{margin:14px 0 4px;font-size:15px;color:var(--brand);text-transform:uppercase;letter-spacing:.04em}.sec ul{margin:4px 0;padding-left:22px}.sec li{margin:6px 0}.say{float:right}
+pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:12px;padding:12px;margin:6px 0}
+.chat{display:flex;flex-direction:column;gap:10px;min-height:180px}.b{max-width:88%;padding:12px 14px;border-radius:18px;white-space:pre-wrap}
+.b.me{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:6px}.b.ai{align-self:flex-start;background:var(--brand2);border-bottom-left-radius:6px}
+.mic{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;width:76px;height:76px;border-radius:50%;border:0;background:var(--brand);color:#fff;font-size:32px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:5}
+.mic.on{background:var(--ok);animation:p 1.2s infinite}@keyframes p{50%{box-shadow:0 0 0 16px rgba(47,125,91,.18)}}
+@media(prefers-reduced-motion:reduce){.mic.on{animation:none}}
+.status{text-align:center;color:var(--mute);min-height:26px;margin:6px 0}
+.type{display:flex;gap:8px}.type input{flex:1;font:inherit;padding:12px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-width:0}
+label.sw{display:flex;gap:8px;align-items:center;color:var(--mute);font-size:15px;margin-top:8px}[hidden]{display:none!important}
+</style></head><body><main>
+<h1>🧡 Saathi</h1><p class="sub" id="tag"></p>
+<div class="langs" id="langs"></div>
+<div class="tabs"><button class="tab" id="t1" aria-selected="true">📄 Scan document</button><button class="tab" id="t2" aria-selected="false">🎙️ Talk to me</button></div>
+<section id="p1">
+ <div class="card drop"><img id="prev" class="prev" alt="Your document" hidden><p id="dropTxt">Take a photo or pick a picture of your document</p>
+  <div class="row" style="justify-content:center"><label class="btn">📷 Camera<input id="cam" type="file" accept="image/*" capture="environment" hidden></label>
+  <label class="btn alt">🖼️ Choose photo<input id="pick" type="file" accept="image/*" hidden></label></div></div>
+ <div class="status" id="st1" aria-live="polite"></div>
+ <div id="result" hidden><div class="card sec" id="out"></div>
+  <div class="row"><button class="btn" id="readAll">🔊 Read it to me</button><button class="btn alt" id="stopTts">⏹ Stop</button>
+  <button class="btn alt" id="askDoc">🎙️ Ask about this</button><button class="btn alt" id="pointers">🔎 Find more help</button></div></div>
+</section>
+<section id="p2" hidden>
+ <div class="card"><div class="chat" id="chat" aria-live="polite"></div></div><div class="status" id="st2"></div>
+ <div class="type"><input id="txt" placeholder="…or type here" aria-label="Type a message"><button class="btn" id="send">Send</button></div>
+ <label class="sw"><input type="checkbox" id="auto" checked> Speak answers aloud</label>
+ <label class="sw"><input type="checkbox" id="hands"> Keep listening after the answer</label>
+</section>
+<p class="note" style="margin-top:22px">Saathi gives general guidance, not legal advice. Please confirm with the official office or a trusted adviser before you act.</p>
+<p><button class="chip" id="chk">🔧 Check voices and mic for all languages</button></p><pre id="chkout" class="note" hidden></pre>
+</main><button class="mic" id="mic" aria-label="Talk">🎤</button>
+<script>
+var L={
+ en:{n:"English",tag:"Show me a letter or form. I'll explain it in your language.",hi:"Hello! I'm Saathi. What would you like help with today?"},
+ hi:{n:"हिन्दी",tag:"मुझे कोई पत्र या फ़ॉर्म दिखाइए। मैं आपकी भाषा में समझाऊँगा।",hi:"नमस्ते! मैं साथी हूँ। आज मैं आपकी क्या मदद करूँ?"},
+ kn:{n:"ಕನ್ನಡ",tag:"ನಿಮ್ಮ ಪತ್ರ ಅಥವಾ ಫಾರ್ಮ್ ತೋರಿಸಿ. ನಾನು ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ವಿವರಿಸುತ್ತೇನೆ.",hi:"ನಮಸ್ಕಾರ! ನಾನು ಸಾಥಿ. ಇಂದು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ?"},
+ ta:{n:"தமிழ்",tag:"உங்கள் கடிதம் அல்லது படிவத்தைக் காட்டுங்கள். உங்கள் மொழியில் விளக்குகிறேன்.",hi:"வணக்கம்! நான் சாத்தி. இன்று உங்களுக்கு எப்படி உதவலாம்?"},
+ te:{n:"తెలుగు",tag:"మీ ఉత్తరం లేదా ఫారం చూపించండి. మీ భాషలో వివరిస్తాను.",hi:"నమస్కారం! నేను సాథి. ఈ రోజు మీకు ఎలా సహాయం చేయాలి?"},
+ bn:{n:"বাংলা",tag:"আপনার চিঠি বা ফর্ম দেখান। আমি আপনার ভাষায় বুঝিয়ে দেব।",hi:"নমস্কার! আমি সাথী। আজ কীভাবে সাহায্য করতে পারি?"},
+ mr:{n:"मराठी",tag:"तुमचे पत्र किंवा फॉर्म दाखवा. मी तुमच्या भाषेत समजावून सांगतो.",hi:"नमस्कार! मी साथी. आज मी कशी मदत करू?"},
+ es:{n:"Español",tag:"Muéstrame una carta o formulario. Te lo explico en tu idioma.",hi:"¡Hola! Soy Saathi. ¿En qué te puedo ayudar hoy?"},
+ fr:{n:"Français",tag:"Montrez-moi une lettre ou un formulaire. Je vous l'explique dans votre langue.",hi:"Bonjour ! Je suis Saathi. Comment puis-je vous aider ?"},
+ ar:{n:"العربية",tag:"أرني رسالة أو نموذجًا وسأشرحه بلغتك.",hi:"مرحبًا! أنا ساثي. كيف أساعدك اليوم؟"}};
+var BCP={en:"en-IN",hi:"hi-IN",kn:"kn-IN",ta:"ta-IN",te:"te-IN",bn:"bn-IN",mr:"mr-IN",es:"es-ES",fr:"fr-FR",ar:"ar-SA"};
+var lang="en",doc=null,hist=[],busy=false,recording=false,stopRec=null,gen=0,cfg={google:false,claude:false};
+var $=function(i){return document.getElementById(i)};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function api(name,data){return fetch("/api/"+name,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data||{})}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Error");return j})})}
+function status(t){$("st1").textContent=t;$("st2").textContent=t}
+fetch("/api/config").then(function(r){return r.json()}).then(function(c){cfg=c;if(!c.google)status("The AI helper is not switched on for this server. Ask the owner to set the Gemini key.")}).catch(function(){status("Can't reach the server.")});
+
+function buildLangs(){var b=$("langs");b.textContent="";Object.keys(L).forEach(function(k){var c=el("button","chip",L[k].n);c.setAttribute("aria-pressed",k===lang);
+ c.onclick=function(){lang=k;$("tag").textContent=L[k].tag;document.documentElement.dir=k==="ar"?"rtl":"ltr";buildLangs()};b.appendChild(c)})}
+buildLangs();$("tag").textContent=L.en.tag;
+function tab(n){$("p1").hidden=n!==1;$("p2").hidden=n!==2;$("t1").setAttribute("aria-selected",n===1);$("t2").setAttribute("aria-selected",n===2);if(n===2&&!hist.length)greet()}
+$("t1").onclick=function(){tab(1)};$("t2").onclick=function(){tab(2)};
+
+/* ---------- Speech out: Gemini TTS via backend, browser fallback ---------- */
+var player=new Audio(),SIL="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+function unlock(){try{player.src=SIL;var p=player.play();if(p&&p.catch)p.catch(function(){})}catch(e){}}
+function stopSpeak(){gen++;try{player.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
+function chunks(t){var s=t.replace(/[*#_]/g,"").split(/(?<=[.!?।॥؟])\s+|\n+/).filter(function(x){return x.trim()}),o=[],cur="";
+ s.forEach(function(x){if((cur+" "+x).length>350&&cur){o.push(cur);cur=x}else cur=cur?cur+" "+x:x});if(cur)o.push(cur);return o}
+function fetchAudio(t){return api("tts",{text:t,lang:lang}).then(function(j){return "data:"+(j.mime||"audio/mp3")+";base64,"+j.audio})}
+function playUrl(u){return new Promise(function(res){player.onended=res;player.onerror=res;player.src=u;var p=player.play();if(p&&p.catch)p.catch(res)})}
+function browserSpeak(t){return new Promise(function(res){if(!("speechSynthesis" in window))return res();var u=new SpeechSynthesisUtterance(t);u.lang=BCP[lang];u.onend=res;u.onerror=res;speechSynthesis.cancel();speechSynthesis.speak(u)})}
+async function speak(text){
+ var my=++gen;try{player.pause();speechSynthesis.cancel()}catch(e){}
+ var parts=chunks(text);if(!parts.length)return;
+ if(!cfg.google){return browserSpeak(text)}
+ try{var next=fetchAudio(parts[0]);
+  for(var i=0;i<parts.length;i++){var url=await next;if(my!==gen)return;if(i+1<parts.length)next=fetchAudio(parts[i+1]);await playUrl(url);if(my!==gen)return}
+ }catch(e){cfg.google=false;if(my===gen)await browserSpeak(text)}}
+
+/* ---------- Speech in ----------
+   1) Browser speech recognition (free, Chrome/Edge) when available.
+   2) Otherwise record the mic and send it to the backend /api/stt. */
+function browserListen(){return new Promise(function(res){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ var r=new SR(),got="",done=false;r.lang=BCP[lang];r.interimResults=true;r.continuous=false;
+ function fin(t){if(done)return;done=true;stopRec=null;res((t||"").trim())}
+ stopRec=function(){try{r.stop()}catch(e){}};
+ r.onresult=function(e){got="";for(var i=0;i<e.results.length;i++)got+=e.results[i][0].transcript;status("🎧 "+got);if(e.results[e.results.length-1].isFinal){try{r.stop()}catch(x){}}};
+ r.onerror=function(e){var m={"not-allowed":"Microphone blocked. Click the lock icon in the address bar and allow the microphone.","service-not-allowed":"Voice recognition is blocked for this page. Allow the microphone or open the page from a web address.","no-speech":"I heard nothing. Tap the mic and speak.","language-not-supported":"This browser can't listen in "+L[lang].n+". Please type below.","network":"Voice recognition needs an internet connection."};status(m[e.error]||("Mic problem: "+e.error));fin(got)};
+ r.onend=function(){fin(got)};
+ try{r.start()}catch(e){fin("")}})}
+function record(){return new Promise(async function(done){
+ var st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){status("Microphone blocked. Allow it in the browser (lock icon) and use https or localhost.");return done(null)}
+ var Ctx=window.AudioContext||window.webkitAudioContext,ctx=new Ctx(),src=ctx.createMediaStreamSource(st),pr=ctx.createScriptProcessor(4096,1,1);
+ var buf=[],spoke=false,quiet=0,t0=Date.now(),ended=false;
+ function finish(){if(ended)return;ended=true;pr.disconnect();src.disconnect();st.getTracks().forEach(function(t){t.stop()});var r=ctx.sampleRate;ctx.close();done(spoke?pcm(buf,r):null)}
+ stopRec=finish;
+ pr.onaudioprocess=function(e){var d=new Float32Array(e.inputBuffer.getChannelData(0));buf.push(d);var s=0;for(var i=0;i<d.length;i++)s+=d[i]*d[i];
+  if(Math.sqrt(s/d.length)>0.015){spoke=true;quiet=0}else if(spoke)quiet+=d.length/ctx.sampleRate;
+  var el_=Date.now()-t0;if((spoke&&quiet>1.4)||el_>25000||(!spoke&&el_>8000))finish()};
+ src.connect(pr);pr.connect(ctx.destination)})}
+function pcm(buf,rate){var n=0;buf.forEach(function(b){n+=b.length});var all=new Float32Array(n),o=0;buf.forEach(function(b){all.set(b,o);o+=b.length});
+ var ratio=rate/16000,len=Math.floor(n/ratio),out=new Int16Array(len);
+ for(var i=0;i<len;i++){var a=Math.floor(i*ratio),b=Math.min(n,Math.floor((i+1)*ratio)),s=0,c=0;for(var k=a;k<b;k++){s+=all[k];c++}var v=c?s/c:0;out[i]=Math.max(-1,Math.min(1,v))*32767}
+ var u8=new Uint8Array(out.buffer),bin="";for(var j=0;j<u8.length;j+=32768)bin+=String.fromCharCode.apply(null,u8.subarray(j,j+32768));return btoa(bin)}
+async function listen(){
+ stopSpeak();recording=true;$("mic").classList.add("on");$("mic").textContent="🔴";status("🎧 Listening… speak now");
+ var hasSR=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+ var a=await (hasSR?browserListen():record());recording=false;$("mic").classList.remove("on");$("mic").textContent="🎤";
+ if(!a){return ""}
+ if(hasSR)return a;
+ status("✍️ Understanding…");
+ try{var j=await api("stt",{audio:a,lang:lang});return j.text||""}catch(e){status("Voice recognition failed: "+e.message);return ""}}
+$("mic").onclick=async function(){
+ unlock();
+ if(recording){if(stopRec)stopRec();return}
+ if(busy)return;if($("p2").hidden)tab(2);
+ var t=await listen();if(t){status("");ask(t)}else if(!$("st2").textContent||/Listening|Understanding/.test($("st2").textContent))status("I didn't catch that. Tap the mic and try again.")};
+
+/* ---------- Chat ---------- */
+function bubble(w,t){var b=el("div","b "+w,t);$("chat").appendChild(b);b.scrollIntoView({block:"end",behavior:"smooth"});return b}
+function greet(){var g=L[lang].hi;hist=[];$("chat").textContent="";bubble("ai",g);hist.push({role:"assistant",content:g});if($("auto").checked)speak(g)}
+async function ask(text){
+ busy=true;bubble("me",text);hist.push({role:"user",content:text});status("💭 Thinking…");var ab=bubble("ai","…");
+ try{var j=await api("chat",{messages:hist.slice(-12),lang:lang,doc:doc});ab.textContent=j.text;hist.push({role:"assistant",content:j.text});status("");
+  if($("auto").checked){status("🔊 Speaking…");await speak(j.text);status("")}
+  busy=false;if($("hands").checked&&!$("p2").hidden){var t=await listen();if(t){status("");ask(t)}}
+ }catch(e){busy=false;ab.textContent="Sorry, something went wrong: "+e.message;status("")}}
+$("send").onclick=function(){unlock();var v=$("txt").value.trim();if(v&&!busy){$("txt").value="";ask(v)}};
+$("txt").onkeydown=function(e){if(e.key==="Enter")$("send").click()};
+
+/* ---------- Scan ---------- */
+function shrink(file){return new Promise(function(ok,no){var u=URL.createObjectURL(file),i=new Image();i.onload=function(){var s=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*s;c.height=i.height*s;c.getContext("2d").drawImage(i,0,0,c.width,c.height);ok({url:u,b64:c.toDataURL("image/jpeg",.85).split(",")[1]})};i.onerror=no;i.src=u})}
+async function scan(file){
+ if(!file)return;unlock();var s=await shrink(file);$("prev").src=s.url;$("prev").hidden=false;$("dropTxt").textContent="Reading your document…";$("result").hidden=true;status("🔍 Reading the text…");
+ try{doc=await api("scan",{image:s.b64,lang:lang});render(doc);status("");$("dropTxt").textContent="Scan another document";
+  if(cfg.google&&doc.originalText&&doc.originalLanguage&&doc.originalLanguage.toLowerCase().slice(0,2)!==lang){api("translate",{text:doc.originalText,lang:lang}).then(function(t){var d=el("details");d.appendChild(el("summary",null,"Full translation"));d.appendChild(el("pre",null,t.text));$("out").appendChild(d)}).catch(function(){})}
+ }catch(e){status("I couldn't read that photo: "+e.message);$("dropTxt").textContent="Try again with another photo"}}
+var heads={summary:"What it says",entitlements:"What you may be able to claim",nextSteps:"What to do next",deadlines:"Important dates",bringAlong:"Take with you",possibilities:"What you can achieve",warnings:"Be careful"};
+function render(d){var o=$("out");o.textContent="";o.appendChild(el("h2",null,d.docType||"Document"));if(d.originalLanguage)o.appendChild(el("div","note","Original language: "+d.originalLanguage));
+ Object.keys(heads).forEach(function(k){var v=d[k];if(!v||(Array.isArray(v)&&!v.length))return;var s=el("div"),h=el("h3",null,heads[k]);s.appendChild(h);
+  if(Array.isArray(v)){var u=el("ul");v.forEach(function(x){u.appendChild(el("li",null,String(x)))});s.appendChild(u)}else s.appendChild(el("p",null,String(v)));
+  var b=el("button","chip say","🔊");b.setAttribute("aria-label","Read this part");b.onclick=function(){unlock();speak(Array.isArray(v)?v.join(". "):String(v))};h.appendChild(b);o.appendChild(s)});
+ if(d.originalText){var dt=el("details");dt.appendChild(el("summary",null,"Show original text"));dt.appendChild(el("pre",null,d.originalText));o.appendChild(dt)}
+ $("result").hidden=false;$("result").scrollIntoView({behavior:"smooth"});speak(d.summary||"")}
+function fullText(){return Object.keys(heads).map(function(k){var v=(doc||{})[k];if(!v||(Array.isArray(v)&&!v.length))return"";return heads[k]+". "+(Array.isArray(v)?v.join(". "):v)}).filter(Boolean).join("\n")}
+$("readAll").onclick=function(){unlock();speak(fullText())};$("stopTts").onclick=stopSpeak;
+$("askDoc").onclick=function(){unlock();tab(2);hist=[];$("chat").textContent="";var g=lang==="en"?"I've read your document. What would you like to know?":L[lang].hi;bubble("ai",g);hist.push({role:"assistant",content:g});if($("auto").checked)speak(g)};
+$("pointers").onclick=async function(){if(!doc)return;unlock();var b=$("pointers");b.disabled=true;var box=$("ptr");if(!box){box=el("div","card sec");box.id="ptr";$("result").appendChild(box)}
+ box.textContent="🔎 Searching official sources…";
+ try{var j=await api("pointers",{doc:doc,lang:lang});box.textContent="";var h=el("h2",null,"More help & pointers");box.appendChild(h);box.appendChild(el("pre",null,j.text));
+  var sb=el("button","chip say","🔊");sb.onclick=function(){unlock();speak(j.text)};h.appendChild(sb)}catch(e){box.textContent="I couldn't search right now: "+e.message}b.disabled=false};
+$("chk").onclick=function(){var o=$("chkout");o.hidden=false;o.textContent="Checking voices and mic…";
+ fetch("/api/selftest").then(function(r){return r.json()}).then(function(j){if(j.error){o.textContent="❌ "+j.error;return}
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  o.textContent=Object.keys(j).map(function(k){var r=j[k];return L[k].n+": ✅ speaks ("+r.voice+"), "+(SR?"✅ listens (browser)":(r.stt==="ok"?"✅ listens (server)":"⚠️ listens: "+r.stt))}).join("\n")}).catch(function(e){o.textContent="❌ "+e.message})};
+$("cam").onchange=function(e){scan(e.target.files[0])};$("pick").onchange=function(e){scan(e.target.files[0])};
+</script></body></html>
